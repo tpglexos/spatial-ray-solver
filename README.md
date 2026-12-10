@@ -1,0 +1,90 @@
+# spatial-ray-solver
+
+[![Python >= 3.10](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://www.python.org/)
+[![CPU Only](https://img.shields.io/badge/runtime-100%25%20CPU%20(NumPy)-brightgreen.svg)](https://numpy.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+Pure-CPU multi-sensor geometric and kinematic ray fusion engine (`Python >= 3.10` + `NumPy`, zero GPU dependencies).
+
+Consumes monocular optical ray streams from **Optic Nerve (`v0.8.3+`)** (`schema_version: "1.0"` JSONL) and intersects them with secondary physical sensors—Wi-Fi CSI Fresnel links with Doppler, calibrated secondary cameras, or ToF/UWB range sensors—to recover real-world 3D tracks `(x, y, z, vx, vy, vz)` even through complete visual occlusion.
+
+![Multi-Sensor Ray-Solver Fusion Preview](assets/fusion_preview.png)
+*Left: 2D floorplan at mid-occlusion (`f50`), where two crossing targets collapse onto a single optical ray (`ENTROPY_SPIKE`) while intersecting 5.2 GHz Wi-Fi Fresnel ellipsoids cleanly separate their depths. Right: Cross-Doppler frequency separation (`f_D` in Hz) maintaining 0 ID swaps through 100% visual occlusion.*
+
+---
+
+## Fusion Modes (100% CPU)
+
+| Mode | Sensors | Geometric & Kinematic Primitive | Key Capability |
+|---|---|---|---|
+| **Mode A (`optical_fresnel_doppler`)** | 1 Camera + 1..N Wi-Fi CSI Fresnel links | Optical Ray ∩ Fresnel Ellipsoids + Cross-Doppler ($f_D$) + $\dot{\theta}$ | Collapses monocular depth $z$ and resolves 100% visual occlusion (`entropy_spike`) with `0` ID swaps |
+| **Mode B (`multi_camera_triangulation`)** | 2..N Calibrated Cameras | Closed-form 3D least-squares ray-ray closest point | Exact 3D triangulation (`< 10 cm` RMSE) without depth sensors |
+| **Mode C (`optical_tof_range`)** | 1 Camera + ToF / UWB / Radar | Analytical ray-sphere intersection | Direct 3D depth collapse (`< 12 cm` RMSE) from scalar range |
+
+---
+
+## Validated Benchmark (Mode A — 10×10 m, 100 Frames @ 20 Hz)
+
+Deterministic two-target crossing scenario (`seed=20261210`) with a `15`-frame complete visual occlusion window (`f43..f57`, $|\Delta\theta| < 3.5^\circ$, `ENTROPY_SPIKE`), 5.2 GHz Wi-Fi CSI ($\sigma_L = 0.25\text{ m}$, $\sigma_{f_D} = 0.85\text{ Hz}$), and monocular azimuth noise ($\sigma_\theta = 0.5^\circ$):
+
+| System | 3D / 2D RMSE | Depth $Y$ RMSE | Occlusion RMSE (`f43..f57`) | Identity (`Tracks / ID Swaps`) | Median CPU Latency |
+|---|---:|---:|---:|---|---:|
+| **Monocular Camera Only** | `N/A` | Unobservable | Collapses | `1/2` (merged blob) | `~10 µs` |
+| **Wi-Fi CSI Only (2-Link Fresnel)** | `190.6 cm` | `92.4 cm` | `162.1 cm` | `ID SWAP` | `~650 µs` |
+| **`spatial-ray-solver` (Mode A)** | **`52.9 cm`** | **`26.9 cm`** | **`16.1 cm`** | **`2/2` (`0` ID swaps)** | **`1.46 ms`** (`~683 FPS`) |
+
+---
+
+## Coordinate Convention (Right-Handed, Z-Up)
+
+- `+X`: East / Right
+- `+Y`: North / Forward (default depth axis when `yaw_deg = 0, pitch_deg = 0`)
+- `+Z`: Up
+- Positive `yaw_deg` / `ray_azimuth_deg` rotates clockwise toward `+X` ($\operatorname{atan2}(\Delta x, \Delta y)$).
+- Positive `pitch_deg` / `ray_elevation_deg` tilts upward toward `+Z`.
+
+---
+
+## JSONL Contract (`schema_version: "1.0"`)
+
+### Input Events
+Compatible out-of-the-box with **Optic Nerve `v0.8.3`** (`track_created`, `track_classified`, `optical_ray`) plus secondary sensor envelopes (`fresnel_csi`, `tof_range`):
+
+```json
+{"schema_version":"1.0","node_id":"cam-01","event_type":"track_classified","timestamp_ms":1700000000050,"frame_idx":50,"payload":{"track_id":1,"label":"pedestrian","confidence":0.92,"ray_azimuth_deg":0.14,"ray_elevation_deg":0.0,"angular_vel_deg_s":-8.2,"entropy_spike":true}}
+{"schema_version":"1.0","node_id":"rx1","event_type":"fresnel_csi","timestamp_ms":1700000000050,"frame_idx":50,"payload":{"link_id":"rx1","peaks":[{"path_length_m":11.31,"doppler_hz":24.1},{"path_length_m":8.54,"doppler_hz":-1.2}]}}
+{"schema_version":"1.0","node_id":"tof-01","event_type":"tof_range","timestamp_ms":1700000000050,"frame_idx":50,"payload":{"sensor_id":"tof-01","range_m":5.02,"radial_vel_m_s":0.95}}
+```
+
+> If `ray_azimuth_deg` / `ray_elevation_deg` are omitted in an Optic Nerve event, `spatial_ray_solver` automatically derives them from `payload.bbox` using the camera's calibrated `hfov_deg` and `vfov_deg`.
+
+### Output Events (`spatial_track_update`)
+
+```json
+{"schema_version":"1.0","node_id":"spatial-ray-solver-01","event_type":"spatial_track_update","timestamp_ms":1700000000050,"frame_idx":50,"payload":{"fusion_mode":"optical_fresnel_doppler","occluded":true,"latency_us":1463.5,"tracks":[{"global_track_id":"A","x":5.01,"y":4.98,"z":1.5,"vx":0.32,"vy":1.0,"vz":0.0,"label":"pedestrian","confidence":0.92,"fusion_mode":"optical_fresnel_doppler","occluded":true,"residual_m":0.12,"age_frames":51,"timestamp_ms":1700000000050}]}}
+```
+
+---
+
+## Quickstart
+
+```bash
+# Install dependencies (NumPy only)
+pip install -r requirements.txt
+
+# 1. Run built-in 2-target occlusion benchmark (Mode A)
+python3 -m spatial_ray_solver --demo
+
+# 2. Batch JSONL fusion from sensor extrinsics config
+python3 -m spatial_ray_solver --config sensors.json --in events.jsonl --out tracks.jsonl
+
+# 3. Stream pipeline via stdin/stdout
+cat mixed_events.jsonl | python3 -m spatial_ray_solver --config sensors.json --in - --out -
+
+# 4. Run unit & end-to-end test suite (9 tests, 0 warnings)
+python3 -B -W error -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+## License
+
+MIT License — see [LICENSE](LICENSE).
