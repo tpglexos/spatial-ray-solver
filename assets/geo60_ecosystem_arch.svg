@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img" aria-label="Geo60 Open-Core Ecosystem Architecture">
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58A6FF"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3FB950"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D29922"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="300" rx="12" fill="#0D1117"/>
+  <rect x="8" y="8" width="944" height="284" rx="10" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" fill="#E6EDF3" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="14" font-weight="700">GEO60 DETERMINISTIC CPU ECOSYSTEM</text>
+  <text x="932" y="34" text-anchor="end" fill="#8B949E" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="11">OPEN-CORE · ZERO GPU · PURE INTEGER + AVX2</text>
+  <line x1="28" y1="45" x2="932" y2="45" stroke="#21262D" stroke-width="1"/>
+
+  <!-- Core Box (Left) -->
+  <rect x="28" y="70" width="356" height="196" rx="10" fill="#161B22" stroke="#58A6FF" stroke-width="1.75"/>
+  <rect x="44" y="84" width="128" height="22" rx="4" fill="#1F2937" stroke="#58A6FF" stroke-width="1"/>
+  <text x="108" y="99" text-anchor="middle" fill="#58A6FF" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="11" font-weight="700">C ABI · AVX2 SIMD</text>
+  <rect x="180" y="84" width="188" height="22" rx="4" fill="#14261C" stroke="#3FB950" stroke-width="1"/>
+  <text x="274" y="99" text-anchor="middle" fill="#3FB950" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="11" font-weight="700">ZERO-ALLOC · INTEGER Q8</text>
+
+  <text x="44" y="132" fill="#E6EDF3" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="15" font-weight="700">64-Byte Cache-Aligned Core</text>
+  <text x="44" y="152" fill="#58A6FF" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="13">Geo60EvalResult + 128 B Bytecode</text>
+
+  <line x1="44" y1="166" x2="368" y2="166" stroke="#30363D" stroke-width="1"/>
+  <text x="44" y="187" fill="#C9D1D9" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="11">• Slot-0 Dynamic Q4 VM + Early Pruning</text>
+  <text x="44" y="206" fill="#C9D1D9" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="11">• Structural Distance + Orientation Sector</text>
+  <text x="44" y="225" fill="#C9D1D9" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="11">• Native ROI Contour HF Roughness Metrics</text>
+  <text x="44" y="248" fill="#8B949E" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="10.5">libgeo60.so · align(64) · deterministic CPU</text>
+
+  <!-- Connectors -->
+  <path d="M 384 128 C 425 128, 425 94, 468 94" fill="none" stroke="#3FB950" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <path d="M 384 168 L 468 168" fill="none" stroke="#58A6FF" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M 384 208 C 425 208, 425 242, 468 242" fill="none" stroke="#D29922" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <!-- Branch 1: optic-nerve -->
+  <rect x="476" y="58" width="456" height="66" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+  <rect x="476" y="58" width="5" height="66" rx="2" fill="#3FB950"/>
+  <text x="494" y="81" fill="#E6EDF3" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="13.5" font-weight="700">optic-nerve (v1.1.0)</text>
+  <rect x="818" y="66" width="98" height="20" rx="4" fill="#14261C" stroke="#3FB950" stroke-width="1"/>
+  <text x="867" y="80" text-anchor="middle" fill="#3FB950" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="10.5" font-weight="700">CCTV VISION</text>
+  <text x="494" y="106" fill="#C9D1D9" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="11.5">174.2 FPS headless · 109.8 µs gate · -81.8% SLM calls</text>
+
+  <!-- Branch 2: spatial-ray-solver -->
+  <rect x="476" y="135" width="456" height="66" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+  <rect x="476" y="135" width="5" height="66" rx="2" fill="#58A6FF"/>
+  <text x="494" y="158" fill="#E6EDF3" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="13.5" font-weight="700">spatial-ray-solver (v0.2.0)</text>
+  <rect x="818" y="143" width="98" height="20" rx="4" fill="#152336" stroke="#58A6FF" stroke-width="1"/>
+  <text x="867" y="157" text-anchor="middle" fill="#58A6FF" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="10.5" font-weight="700">3D RAY FUSION</text>
+  <text x="494" y="183" fill="#C9D1D9" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="11.5">17.0 cm 3D RMSE · 0 ID swaps · 912 FPS solver</text>
+
+  <!-- Branch 3: geo60-inline-inspection -->
+  <rect x="476" y="212" width="456" height="66" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+  <rect x="476" y="212" width="5" height="66" rx="2" fill="#D29922"/>
+  <text x="494" y="235" fill="#E6EDF3" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="13.5" font-weight="700">geo60-inline-inspection (v0.2.0)</text>
+  <rect x="818" y="220" width="98" height="20" rx="4" fill="#2A2112" stroke="#D29922" stroke-width="1"/>
+  <text x="867" y="234" text-anchor="middle" fill="#D29922" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="10.5" font-weight="700">INLINE LASER QA</text>
+  <text x="494" y="260" fill="#C9D1D9" font-family="SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace" font-size="11.5">478.1 µs/part (2,092/s) · 97.12% F1 (100% multi-scan)</text>
+</svg>

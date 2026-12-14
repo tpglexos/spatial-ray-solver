@@ -1,8 +1,9 @@
-# spatial-ray-solver
+# spatial-ray-solver (`v0.2.0`)
 
-[![Python >= 3.10](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://www.python.org/)
-[![CPU Only](https://img.shields.io/badge/runtime-100%25%20CPU%20(NumPy)-brightgreen.svg)](https://numpy.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![ABI: 64B / 128B Compatible](https://img.shields.io/badge/ABI-64B%20%2F%20128B%20Geo60-58A6FF?style=flat-square&labelColor=0D1117)](https://github.com/tpglexos/spatial-ray-solver)
+[![Compute: CPU-Only / NumPy](https://img.shields.io/badge/Compute-CPU--Only%20(NumPy)-3FB950?style=flat-square&labelColor=0D1117)](#fusion-modes-100-cpu)
+[![Mode A RMSE: 17.0 cm](https://img.shields.io/badge/Mode%20A%203D%20RMSE-17.0%20cm%20%7C%200%20Swaps-D29922?style=flat-square&labelColor=0D1117)](#validated-benchmark-mode-a--1010-m-100-frames--20-hz)
+[![License: MIT](https://img.shields.io/badge/License-MIT-30363D?style=flat-square&labelColor=0D1117)](LICENSE)
 
 Pure-CPU multi-sensor geometric and kinematic ray fusion engine (`Python >= 3.10` + `NumPy`, zero GPU dependencies).
 
@@ -13,12 +14,24 @@ Consumes monocular optical ray streams from **Optic Nerve (`v0.8.3+` / `v1.1.0+`
 - **Native `Optic Nerve` JSONL `schema_version: "1.0"` integration:** ingests 2-component `[vx_deg_s, vy_deg_s]` optical angular velocity (alongside legacy scalar floats) plus optional `128-byte` shape descriptors (`shape_desc_b64`), `orientation_sector`, and `raw_rg_q8` scale bounds.
 - **Hungarian multi-target geometric fusion:** adds Slot-0 weighted L1 descriptor tie-breaking, sector alignment, and degraded-silhouette filtering (`structural_dist > 280`), cutting `--demo` 3D RMSE from **`52.9 cm` to `17.0 cm`** with **`0` ID swaps** across dense 5-target crossings (`15/15` unit tests passing).
 
+<p align="center">
+  <img src="assets/crossing_demo.gif" alt="Dense 5-Target Crossing A/B Animated Comparison" width="760"/>
+</p>
+
+<p align="center">
+  <img src="assets/crossing_ab_comparison.png" alt="Kinematic-Only vs Geo60 Geometric Fusion 5-Target Crossing" width="900"/>
+</p>
+
 ![Multi-Sensor Ray-Solver Fusion Preview](assets/fusion_preview.png)
 *Left: 2D floorplan at mid-occlusion (`f50`), where two crossing targets collapse onto a single optical ray (`ENTROPY_SPIKE`) while intersecting 5.2 GHz Wi-Fi Fresnel ellipsoids cleanly separate their depths. Right: Cross-Doppler frequency separation (`f_D` in Hz) maintaining 0 ID swaps through 100% visual occlusion.*
 
 ---
 
 ## Fusion Modes (100% CPU)
+
+<p align="center">
+  <img src="assets/geo60_ecosystem_arch.svg" alt="Geo60 Deterministic CPU Ecosystem Architecture" width="900"/>
+</p>
 
 | Mode | Sensors | Geometric & Kinematic Primitive | Key Capability |
 |---|---|---|---|
@@ -95,3 +108,16 @@ python3 -B -W error -m unittest discover -s tests -p 'test_*.py' -v
 ## License
 
 MIT License — see [LICENSE](LICENSE).
+
+---
+
+## Geo60 Ecosystem (`tpglexos`)
+
+| Repository | Role | License |
+| :--- | :--- | :--- |
+| [**`optic-nerve`**](https://github.com/tpglexos/optic-nerve) | Pure-CPU CCTV perception, `64 B` gate & HUD | MIT + Eval Binary |
+| [**`spatial-ray-solver`**](https://github.com/tpglexos/spatial-ray-solver) | Multi-sensor 3D ray fusion (`17.0 cm` RMSE) | MIT |
+| [**`geo60-inline-inspection`**](https://github.com/tpglexos/geo60-inline-inspection) | Laser QA (`478 µs`, `97.12%` F1) & rotary telemetry | MIT + Eval Binary |
+| [**`geo60-Blackbox`**](https://github.com/tpglexos/geo60-Blackbox) | Core `128 B` bytecode runtime binary | Eval Binary |
+| [**`geo60-discrete-benchmark`**](https://github.com/tpglexos/geo60-discrete-benchmark) | Reproducible `50k` / MPEG-7 / Kimia benchmarks | MIT + Eval Binary |
+| [**`lex-mcp-bridge`**](https://github.com/tpglexos/lex-mcp-bridge) | MCP tool bridge for edge perception | MIT |
