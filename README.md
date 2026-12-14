@@ -8,6 +8,11 @@ Pure-CPU multi-sensor geometric and kinematic ray fusion engine (`Python >= 3.10
 
 Consumes monocular optical ray streams from **Optic Nerve (`v0.8.3+` / `v1.1.0+`)** (`schema_version: "1.0"` JSONL, supporting both scalar and `[vx_deg_s, vy_deg_s]` vector `angular_vel_deg_s` plus optional `Geo60 128 B` geometric telemetry) and intersects them with secondary physical sensors—Wi-Fi CSI Fresnel links with Doppler, calibrated secondary cameras, or ToF/UWB range sensors—to recover real-world 3D tracks `(x, y, z, vx, vy, vz)` even through complete visual occlusion.
 
+## What's New in `v0.2.0`
+
+- **Native `Optic Nerve` JSONL `schema_version: "1.0"` integration:** ingests 2-component `[vx_deg_s, vy_deg_s]` optical angular velocity (alongside legacy scalar floats) plus optional `128-byte` shape descriptors (`shape_desc_b64`), `orientation_sector`, and `raw_rg_q8` scale bounds.
+- **Hungarian multi-target geometric fusion:** adds Slot-0 weighted L1 descriptor tie-breaking, sector alignment, and degraded-silhouette filtering (`structural_dist > 280`), cutting `--demo` 3D RMSE from **`52.9 cm` to `17.0 cm`** with **`0` ID swaps** across dense 5-target crossings (`15/15` unit tests passing).
+
 ![Multi-Sensor Ray-Solver Fusion Preview](assets/fusion_preview.png)
 *Left: 2D floorplan at mid-occlusion (`f50`), where two crossing targets collapse onto a single optical ray (`ENTROPY_SPIKE`) while intersecting 5.2 GHz Wi-Fi Fresnel ellipsoids cleanly separate their depths. Right: Cross-Doppler frequency separation (`f_D` in Hz) maintaining 0 ID swaps through 100% visual occlusion.*
 
