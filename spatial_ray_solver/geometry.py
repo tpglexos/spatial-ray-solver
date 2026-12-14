@@ -41,6 +41,7 @@ class CameraNode:
     pitch_deg: float = 0.0
     hfov_deg: float = 90.0
     vfov_deg: float = 60.0
+    image_height_px: int = 480
 
     @property
     def origin(self) -> np.ndarray:
@@ -160,6 +161,12 @@ class CameraNode:
         az_deg = math.degrees(math.atan(u * math.tan(math.radians(0.5 * self.hfov_deg))))
         el_deg = math.degrees(math.atan(v * math.tan(math.radians(0.5 * self.vfov_deg))))
         return az_deg, el_deg
+
+    @property
+    def focal_length_px(self) -> float:
+        """Vertical pinhole focal length in pixels."""
+        half_tan = max(1e-6, math.tan(math.radians(0.5 * self.vfov_deg)))
+        return (0.5 * float(max(1, self.image_height_px))) / half_tan
 
 
 @dataclass(frozen=True)
@@ -336,14 +343,15 @@ def intersect_ray_with_tof(
     measured_range_m: float,
     preferred_pos: np.ndarray | None = None,
     min_r: float = 0.2,
+    preferred_range_m: float | None = None,
 ) -> Tuple[np.ndarray, float]:
     """
     Analytical 3D intersection of optical ray p(r) = o + r*d_hat with ToF range sphere
     ||p - c|| = R.
 
     If two forward intersections exist, selects the one closest to `preferred_pos`
-    (or the nearer forward root if None). If noise causes the ray to miss the sphere,
-    returns the closest point on the forward ray to the sphere surface.
+    (or `preferred_range_m` if `preferred_pos` is None, else the nearer forward root).
+    If noise causes the ray to miss the sphere, returns the closest point on the forward ray.
 
     Returns:
         (pos_xyz, range_residual_m)
@@ -366,6 +374,9 @@ def intersect_ray_with_tof(
                 if float(np.linalg.norm(p1 - preferred_pos)) < float(np.linalg.norm(p0 - preferred_pos)):
                     return p1, 0.0
                 return p0, 0.0
+            if len(roots) == 2 and preferred_range_m is not None:
+                best_r = min(roots, key=lambda r: abs(r - float(preferred_range_m)))
+                return ray_origin + best_r * d_hat, 0.0
             return ray_origin + roots[0] * d_hat, 0.0
 
     # Fallback: closest point on forward ray to ToF center

@@ -106,7 +106,7 @@ def run_builtin_demo(seed: int = 20261210) -> int:
     id_swap = post_swap < post_same
     med_us = statistics.median(lat_us)
 
-    print("spatial-ray-solver v0.1.0 — Built-in Mode A Demo (Optical Ray ∩ Fresnel + Cross-Doppler)")
+    print("spatial-ray-solver v0.2.0 — Built-in Mode A Demo (Optical Ray ∩ Fresnel + Cross-Doppler)")
     print(f"  Frames: {n_frames} @ {fps:.0f} Hz | ENTROPY_SPIKE occlusion: {len(occ_frames)} frames (f{occ_frames[0]}..f{occ_frames[-1]})")
     print(f"  3D RMSE       : {rmse_3d_cm:.1f} cm")
     print(f"  Depth Y RMSE  : {rmse_y_cm:.1f} cm")

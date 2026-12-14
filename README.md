@@ -6,7 +6,7 @@
 
 Pure-CPU multi-sensor geometric and kinematic ray fusion engine (`Python >= 3.10` + `NumPy`, zero GPU dependencies).
 
-Consumes monocular optical ray streams from **Optic Nerve (`v0.8.3+`)** (`schema_version: "1.0"` JSONL) and intersects them with secondary physical sensors—Wi-Fi CSI Fresnel links with Doppler, calibrated secondary cameras, or ToF/UWB range sensors—to recover real-world 3D tracks `(x, y, z, vx, vy, vz)` even through complete visual occlusion.
+Consumes monocular optical ray streams from **Optic Nerve (`v0.8.3+` / `v1.1.0+`)** (`schema_version: "1.0"` JSONL, supporting both scalar and `[vx_deg_s, vy_deg_s]` vector `angular_vel_deg_s` plus optional `Geo60 128 B` geometric telemetry) and intersects them with secondary physical sensors—Wi-Fi CSI Fresnel links with Doppler, calibrated secondary cameras, or ToF/UWB range sensors—to recover real-world 3D tracks `(x, y, z, vx, vy, vz)` even through complete visual occlusion.
 
 ![Multi-Sensor Ray-Solver Fusion Preview](assets/fusion_preview.png)
 *Left: 2D floorplan at mid-occlusion (`f50`), where two crossing targets collapse onto a single optical ray (`ENTROPY_SPIKE`) while intersecting 5.2 GHz Wi-Fi Fresnel ellipsoids cleanly separate their depths. Right: Cross-Doppler frequency separation (`f_D` in Hz) maintaining 0 ID swaps through 100% visual occlusion.*
@@ -31,7 +31,9 @@ Deterministic two-target crossing scenario (`seed=20261210`) with a `15`-frame c
 |---|---:|---:|---:|---|---:|
 | **Monocular Camera Only** | `N/A` | Unobservable | Collapses | `1/2` (merged blob) | `~10 µs` |
 | **Wi-Fi CSI Only (2-Link Fresnel)** | `190.6 cm` | `92.4 cm` | `162.1 cm` | `ID SWAP` | `~650 µs` |
-| **`spatial-ray-solver` (Mode A)** | **`52.9 cm`** | **`26.9 cm`** | **`16.1 cm`** | **`2/2` (`0` ID swaps)** | **`1.46 ms`** (`~683 FPS`) |
+| **`spatial-ray-solver` v0.2.0 (Mode A)** | **`17.0 cm`** | **`16.1 cm`** | **`15.3 cm`** | **`2/2` (`0` ID swaps)** | **`1.08 ms`** (`~926 FPS`) |
+
+In dense 5-target crossing tests with symmetric silhouette classes (`Mode B`), kinematics-only association experiences identity swaps during peak overlap, whereas enabling geometric fusion (`128 B` Slot-0 weighted L1 descriptor matching + `orientation_sector % 8` alignment + `raw_rg_q8` scale prior + `structural_dist` occlusion downweighting) maintains **`0` ID swaps**.
 
 ---
 
@@ -48,15 +50,15 @@ Deterministic two-target crossing scenario (`seed=20261210`) with a `15`-frame c
 ## JSONL Contract (`schema_version: "1.0"`)
 
 ### Input Events
-Compatible out-of-the-box with **Optic Nerve `v0.8.3`** (`track_created`, `track_classified`, `optical_ray`) plus secondary sensor envelopes (`fresnel_csi`, `tof_range`):
+Compatible out-of-the-box with **Optic Nerve `v0.8.3+` / `v1.1.0+`** (`track_created`, `track_updated`, `track_classified`, `optical_ray`) plus secondary sensor envelopes (`fresnel_csi`, `tof_range`):
 
 ```json
-{"schema_version":"1.0","node_id":"cam-01","event_type":"track_classified","timestamp_ms":1700000000050,"frame_idx":50,"payload":{"track_id":1,"label":"pedestrian","confidence":0.92,"ray_azimuth_deg":0.14,"ray_elevation_deg":0.0,"angular_vel_deg_s":-8.2,"entropy_spike":true}}
+{"schema_version":"1.0","node_id":"cam-01","event_type":"track_classified","timestamp_ms":1700000000050,"frame_idx":50,"payload":{"track_id":1,"label":"pedestrian","confidence":0.92,"ray_azimuth_deg":0.14,"ray_elevation_deg":0.0,"angular_vel_deg_s":[-8.2,0.4],"entropy_spike":true,"proto_class_id":1,"orientation_sector":4,"structural_dist":130,"raw_rg_q8":6400}}
 {"schema_version":"1.0","node_id":"rx1","event_type":"fresnel_csi","timestamp_ms":1700000000050,"frame_idx":50,"payload":{"link_id":"rx1","peaks":[{"path_length_m":11.31,"doppler_hz":24.1},{"path_length_m":8.54,"doppler_hz":-1.2}]}}
 {"schema_version":"1.0","node_id":"tof-01","event_type":"tof_range","timestamp_ms":1700000000050,"frame_idx":50,"payload":{"sensor_id":"tof-01","range_m":5.02,"radial_vel_m_s":0.95}}
 ```
 
-> If `ray_azimuth_deg` / `ray_elevation_deg` are omitted in an Optic Nerve event, `spatial_ray_solver` automatically derives them from `payload.bbox` using the camera's calibrated `hfov_deg` and `vfov_deg`.
+> If `ray_azimuth_deg` / `ray_elevation_deg` are omitted in an Optic Nerve event, `spatial_ray_solver` automatically derives them from `payload.bbox` using the camera's calibrated `hfov_deg`, `vfov_deg`, and `image_height_px`. Optional `shape_desc_b64` (`128 B`), `proto_class_id`, `orientation_sector` (`0..15`), `structural_dist`, and `raw_rg_q8` fields are fused directly on CPU (with optional `GEO60_LIB_PATH` FFI acceleration).
 
 ### Output Events (`spatial_track_update`)
 
@@ -81,7 +83,7 @@ python3 -m spatial_ray_solver --config sensors.json --in events.jsonl --out trac
 # 3. Stream pipeline via stdin/stdout
 cat mixed_events.jsonl | python3 -m spatial_ray_solver --config sensors.json --in - --out -
 
-# 4. Run unit & end-to-end test suite (9 tests, 0 warnings)
+# 4. Run unit & end-to-end test suite (15 tests, 0 warnings)
 python3 -B -W error -m unittest discover -s tests -p 'test_*.py' -v
 ```
 

@@ -15,9 +15,10 @@ Emits:
 from __future__ import annotations
 
 import json
+import math
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Tuple, Union
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 from .geometry import CameraNode, FresnelLinkNode, ToFNode
 from .solver import (
@@ -50,6 +51,7 @@ def load_sensor_config(path: str | Path) -> SpatialRaySolver:
             pitch_deg=float(c.get("pitch_deg", 0.0)),
             hfov_deg=float(c.get("hfov_deg", 90.0)),
             vfov_deg=float(c.get("vfov_deg", 60.0)),
+            image_height_px=int(c.get("image_height_px", 480)),
         )
         for c in raw.get("cameras", [])
     ]
@@ -70,6 +72,27 @@ def load_sensor_config(path: str | Path) -> SpatialRaySolver:
         for t in raw.get("tof_sensors", [])
     ]
     return SpatialRaySolver(cameras=cameras, fresnel_links=links, tof_sensors=tofs)
+
+
+def _parse_angular_vel(raw_val: Any) -> Tuple[Optional[float], Optional[float]]:
+    """
+    Parse `angular_vel_deg_s` either as legacy scalar float (azimuth rate) or as
+    2-element vector `[vx_deg_s, vy_deg_s]` emitted by Optic Nerve, returning
+    `(signed_azimuth_magnitude_deg_s, vertical_rate_deg_s)`.
+    """
+    if raw_val is None:
+        return None, None
+    if isinstance(raw_val, (int, float)):
+        return float(raw_val), None
+    if isinstance(raw_val, (list, tuple)):
+        if len(raw_val) == 0:
+            return None, None
+        vx = float(raw_val[0])
+        vy = float(raw_val[1]) if len(raw_val) >= 2 else 0.0
+        mag = math.hypot(vx, vy)
+        signed_mag = math.copysign(mag, vx) if abs(vx) > 1e-12 else 0.0
+        return signed_mag, vy
+    return float(raw_val), None
 
 
 def parse_event_line(
@@ -106,22 +129,41 @@ def parse_event_line(
         if cam is None:
             return None
 
+        bbox_val = payload.get("bbox")
+        has_bbox = isinstance(bbox_val, list) and len(bbox_val) == 4
         if "ray_azimuth_deg" in payload:
             az = float(payload["ray_azimuth_deg"])
             el = float(payload.get("ray_elevation_deg", 0.0))
-        elif "bbox" in payload and isinstance(payload["bbox"], list) and len(payload["bbox"]) == 4:
-            az, el = cam.bbox_to_ray_angles(payload["bbox"])
+        elif has_bbox:
+            az, el = cam.bbox_to_ray_angles(bbox_val)
         else:
             return None
 
-        ang_vel = (
-            float(payload["angular_vel_deg_s"])
-            if payload.get("angular_vel_deg_s") is not None
-            else None
-        )
+        bbox_h_norm = float(bbox_val[3]) if has_bbox else None
+        ang_vel, ang_vel_el = _parse_angular_vel(payload.get("angular_vel_deg_s"))
         lbl = payload.get("label") or payload.get("class")
         conf = float(payload["confidence"]) if payload.get("confidence") is not None else None
         local_tid = int(payload["track_id"]) if payload.get("track_id") is not None else None
+
+        geo_meta = payload.get("geo60") if isinstance(payload.get("geo60"), dict) else {}
+        desc_b64 = payload.get("shape_desc_b64") or geo_meta.get("shape_desc_b64")
+        cls_id_raw = (
+            payload.get("proto_class_id")
+            if payload.get("proto_class_id") is not None
+            else (payload.get("top1_class_id") if payload.get("top1_class_id") is not None else geo_meta.get("top1_class_id"))
+        )
+        sec_raw = (
+            payload.get("orientation_sector")
+            if payload.get("orientation_sector") is not None
+            else geo_meta.get("orientation_sector")
+        )
+        sd_raw = (
+            payload.get("structural_dist")
+            if payload.get("structural_dist") is not None
+            else geo_meta.get("structural_dist")
+        )
+        area_raw = payload.get("raw_area") if payload.get("raw_area") is not None else geo_meta.get("raw_area")
+        rg_raw = payload.get("raw_rg_q8") if payload.get("raw_rg_q8") is not None else geo_meta.get("raw_rg_q8")
 
         opt_list.append(
             OpticalRayObservation(
@@ -134,6 +176,14 @@ def parse_event_line(
                 label=str(lbl) if lbl is not None else None,
                 confidence=conf,
                 timestamp_ms=ts_ms,
+                angular_vel_el_deg_s=ang_vel_el,
+                shape_desc_b64=str(desc_b64) if desc_b64 is not None else None,
+                proto_class_id=int(cls_id_raw) if cls_id_raw is not None else None,
+                orientation_sector=int(sec_raw) if sec_raw is not None else None,
+                structural_dist=int(sd_raw) if sd_raw is not None else None,
+                raw_area=int(area_raw) if area_raw is not None else None,
+                raw_rg_q8=int(rg_raw) if rg_raw is not None else None,
+                bbox_height_norm=bbox_h_norm,
             )
         )
 
